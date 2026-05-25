@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>阿嫩的澳打財務追蹤器 🦘</title>
+  <style>
+    :root { 
+      --bg: #1A1208; 
+      --card: #261C10; 
+      --accent: #E8673C; 
+      --text: #F2E8D5; 
+      --sub: #B8956A; 
+      --income: #4CAF50;
+      --expense: #E8673C;
+    }
+    body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, sans-serif; padding-bottom: 60px; }
+    header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; }
+    h1 { margin: 0; font-size: 24px; color: #F5C87A; }
+    .rate-box { background: rgba(255,255,255,0.05); border: 1px solid rgba(212,168,83,0.2); padding: 6px 10px; border-radius: 8px; font-size: 12px; }
+    .rate-box input { width: 50px; background: transparent; border: none; color: #F5C87A; font-weight: bold; font-size: 14px; text-align: center; outline: none; }
+    
+    .tabs { display: flex; background: rgba(0,0,0,0.2); margin: 15px; border-radius: 10px; padding: 4px; }
+    .tab { flex: 1; text-align: center; padding: 10px; font-size: 13px; color: var(--sub); cursor: pointer; border-radius: 8px; transition: all 0.2s; }
+    .tab.active { background: var(--accent); color: white; font-weight: bold; }
+    
+    .container { padding: 0 15px; }
+    .card { background: var(--card); border-radius: 12px; padding: 15px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.05); position: relative; }
+    
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 15px; }
+    .filter-btn { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--sub); padding: 10px; border-radius: 8px; font-size: 13px; cursor: pointer; text-align: center; font-weight: 500; transition: all 0.2s; }
+    .filter-btn.active { background: #F5C87A; color: #1A1208; font-weight: bold; border-color: #F5C87A; }
+
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+    .grid-3 .card { margin-bottom: 0; padding: 12px 10px; text-align: center; }
+    .stat-val { font-size: 16px; font-weight: 900; color: #F5C87A; margin-top: 5px; word-break: break-all; }
+    .stat-val.net-positive { color: var(--income); }
+    .stat-val.net-negative { color: var(--expense); }
+    
+    .type-selector { display: flex; gap: 10px; margin-bottom: 12px; }
+    .type-btn { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); color: #8899AA; cursor: pointer; font-weight: bold; text-align: center; transition: all 0.2s; }
+    .type-btn.active.exp { background: var(--expense); border-color: var(--expense); color: white; }
+    .type-btn.active.inc { background: var(--income); border-color: var(--income); color: white; }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 11px; color: #8899AA; margin-bottom: 4px; }
+    input, select { width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; color: white; font-size: 14px; outline: none; }
+    button.btn { width: 100%; background: var(--accent); color: white; border: none; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    button.btn-sub { width: 100%; background: rgba(255,255,255,0.08); color: var(--sub); border: 1px solid rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+    
+    .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 5px; }
+    .btn-export { background: rgba(255,255,255,0.08); color: #F5C87A; border: 1px solid rgba(212,168,83,0.3); padding: 10px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-export:hover { background: rgba(255,255,255,0.15); }
+    
+    .item-row { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .item-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; margin-right: 12px; }
+    .btn-del { background: rgba(232,103,60,0.15); color: #E8673C; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+    .btn-del:hover { background: rgba(232,103,60,0.3); }
+
+    .health-badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; margin-top: 5px; }
+    .health-good { background: rgba(76, 175, 80, 0.15); color: #4CAF50; border: 1px solid rgba(76, 175, 80, 0.3); }
+    .health-warn { background: rgba(232, 103, 60, 0.15); color: #E8673C; border: 1px solid rgba(232, 103, 60, 0.3); }
+    
+    .flex-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .sub-txt { font-size: 12px; color: #8899AA; }
+    
+    .progress-track { background: rgba(255,255,255,0.08); height: 12px; border-radius: 6px; overflow: hidden; margin: 8px 0; position: relative; }
+    .progress-fill { background: linear-gradient(90deg, #F5C87A, #E8673C); height: 100%; border-radius: 6px; width: 0%; transition: width 0.3s ease; }
+    
+    .card-list-item { background: rgba(0,0,0,0.15); padding: 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.03); position: relative; }
+    .top-right-del { position: absolute; top: 12px; right: 12px; }
+
+    .job-stepper { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .step-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); color: white; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; }
+    .step-btn:hover { background: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>阿嫩的澳打財務追蹤 🦘</h1>
+      <div style="font-size: 11px; color: var(--sub);">Income & Expense Tracker</div>
+    </div>
+    <div class="rate-box">
+      1 AUD = <input type="number" id="audRate" value="21.5" onchange="updateRate()"> TWD
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-dash" onclick="switchTab('dash')">📊 總覽</div>
+    <div class="tab" id="tab-nav" onclick="switchTab('nav')">🎯 澳打導航</div>
+    <div class="tab" id="tab-add" onclick="switchTab('add')">＋ 記一筆</div>
+    <div class="tab" id="tab-list" onclick="switchTab('list')">📋 明細</div>
+  </div>
+
+  <div class="container">
+    
+    <div id="page-dash">
+      <div class="filter-bar">
+        <div class="filter-btn active" id="filter-all" onclick="changeFilter('all')">全部時間</div>
+        <div class="filter-btn" id="filter-month" onclick="changeFilter('month')">本月</div>
+        <div class="filter-btn" id="filter-last" onclick="changeFilter('last')">上個月</div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <label>總收入</label>
+          <div class="stat-val" id="totalInc" style="color: var(--income);">$0.00</div>
+        </div>
+        <div class="card">
+          <label>總支出</label>
+          <div class="stat-val" id="totalExp" style="color: var(--expense);">$0.00</div>
+        </div>
+        <div class="card">
+          <label>結餘 (AUD)</label>
+          <div class="stat-val" id="totalNet">$0.00</div>
+          <label style="margin-top:3px; font-size:10px; display:block;" id="totalNetTwd">≈ NT$0</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex-header">
+          <label>儲蓄比例健檢 (6:4 法則)</label>
+          <div id="healthBadge" class="health-badge health-good">計算中...</div>
+        </div>
+        <div id="healthDesc" style="font-size:13px; color: var(--text);">正在讀取當前區間開銷比例...</div>
+      </div>
+      
+      <div class="card">
+        <label style="margin-bottom: 8px;">數據管理與備份</label>
+        <div class="btn-group">
+          <button class="btn-export" onclick="exportToCSV()">📥 匯出 Excel (CSV)</button>
+          <button class="btn-export" onclick="exportToJSON()">💾 備份資料 (JSON)</button>
+        </div>
+      </div>
+      
+      <div class="card">
+        <label style="margin-bottom: 10px;">消費分類佔比 (僅計算支出)</label>
+        <div id="cat-bars"></div>
+      </div>
+    </div>
+
+    <div id="page-nav" style="display:none;">
+      <div class="card">
+        <div class="flex-header">
+          <label style="font-size:14px; color:#F5C87A; font-weight:bold;">✨ 實用存錢夢想解鎖進度</label>
+          <span class="sub-txt" id="nav-wallet-balance">總帳戶餘額: $0.00</span>
+        </div>
+        <div style="font-size:11px; color:#8899AA; margin-bottom:12px; background:rgba(0,0,0,0.2); padding:6px 8px; border-radius:6px;">
+          💡 <b>滾動週消預算</b>：系統目前採用<b>「最近 28 天內」</b>的乾淨日數差進行等比例加權。
+        </div>
+        <div id="dream-container"></div>
+        <button class="btn-sub" onclick="promptAddDream()">＋ 新增自訂夢想目標</button>
+      </div>
+
+      <div class="card">
+        <div class="flex-header">
+          <label style="font-size:14px; color:#F5C87A; font-weight:bold;">💼 工作合約與預估收入</label>
+          <span class="sub-txt" id="nav-total-est-salary">剩餘未賺取預估: $0.00</span>
+        </div>
+        
+        <div id="job-container"></div>
+        
+        <div style="background: rgba(255,255,255,0.03); padding: 12px; border-radius: 8px; margin-top: 10px; border: 1px solid rgba(255,255,255,0.05);">
+          <div style="font-size:12px; color:var(--sub); margin-bottom:8px; font-weight:bold;">＋ 新增工作合約</div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+            <input type="text" id="j-name" placeholder="工作名稱">
+            <input type="number" id="j-rate" placeholder="時薪 (AUD)">
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+            <input type="number" id="j-hours" placeholder="每週工時">
+            <input type="number" id="j-weeks" placeholder="合約總週數">
+          </div>
+          <button class="btn" style="padding:8px; font-size:12px;" onclick="addJobCard()">新增至未來規劃</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-add" style="display:none;">
+      <div class="card">
+        <div class="form-group">
+          <label>交易類型</label>
+          <div class="type-selector">
+            <div class="type-btn active exp" id="btn-type-expense" onclick="setEntryType('expense')">🔴 支出</div>
+            <div class="type-btn inc" id="btn-type-income" onclick="setEntryType('income')">🟢 收入</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>日期</label>
+          <input type="date" id="f-date">
+        </div>
+        <div class="form-group">
+          <label>金額 (AUD)</label>
+          <input type="number" id="f-aud" placeholder="0.00" step="any">
+        </div>
+        <div class="form-group">
+          <label>分類</label>
+          <select id="f-cat"></select>
+        </div>
+        <div class="form-group" id="is-asset-group">
+          <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; color:#B8956A;">
+            <input type="checkbox" id="f-asset" style="width:auto; margin:0;"> 這是大型固定資產（如買車、買機票），不列入日常開銷率健檢
+          </label>
+        </div>
+        <div class="form-group">
+          <label>說明</label>
+          <input type="text" id="f-desc" placeholder="例如：Coles買菜、白工週薪...">
+        </div>
+        <button class="btn" onclick="addEntry()">儲存記錄</button>
+      </div>
+    </div>
+
+    <div id="page-list" style="display:none;">
+      <div style="font-size: 11px; color: var(--sub); margin: 0 5px 8px 5px;" id="list-filter-title">顯示範圍：全部時間</div>
+      <div class="card" style="padding: 5px 15px;" id="list-container"></div>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORIES = {
+      expense: {
+        food: { label: "🍖 餐飲", color: "#E8673C" },
+        housing: { label: "🏠 住宿", color: "#D4A853" },
+        transport: { label: "🚗 交通", color: "#6B9E78" },
+        grocery: { label: "🛒 超市採買", color: "#8BC4A8" },
+        other: { label: "📦 其他支出", color: "#8899AA" }
+      },
+      income: {
+        salary: { label: "💰 薪資收入", color: "#4CAF50" },
+        tax: { label: "💼 退稅/二簽", color: "#00BCD4" },
+        other_inc: { label: "📦 其他收入", color: "#9C27B0" }
+      }
+    };
+
+    let entries = JSON.parse(localStorage.getItem("wha_entries3")) || [
+      { id: 1, type: "expense", date: "2026-05-19", category: "other", desc: "落地Kmart買生活寢具", aud: 120, isAsset: true },
+      { id: 2, type: "expense", date: "2026-05-20", category: "housing", desc: "第一週 Sharehouse 房租", aud: 250, isAsset: false },
+      { id: 3, type: "expense", date: "2026-05-22", category: "grocery", desc: "Coles 超市大採買", aud: 65.5, isAsset: false },
+      { id: 4, type: "expense", date: "2026-05-24", category: "food", desc: "外食犒賞自己吃個漢堡", aud: 32, isAsset: false },
+      { id: 5, type: "income", date: "2026-05-26", category: "salary", desc: "肉廠第一週週薪進帳", aud: 1064 }
+    ];
+
+    let jobs = JSON.parse(localStorage.getItem("wha_jobs3")) || [
+      { id: 101, name: "白工肉廠 🥩 (時薪$28)", rate: 28, hours: 38, weeks: 12, doneWeeks: 1 } 
+    ];
+
+    let dreams = JSON.parse(localStorage.getItem("wha_dreams3")) || [
+      { id: 201, title: "🚗 買台二手代步工具車", target: 4000 },
+      { id: 203, title: "💰 存下澳打第一桶金目標", target: 15000 }
+    ];
+
+    let rate = Number(localStorage.getItem("wha_rate3")) || 21.5;
+    let currentFilter = 'all'; 
+    let currentFormType = 'expense'; 
+
+    function setTodayDate() {
+      const localNow = new Date();
+      const yyyy = localNow.getFullYear();
+      const mm = String(localNow.getMonth() + 1).padStart(2, '0');
+      const dd = String(localNow.getDate()).padStart(2, '0');
+      document.getElementById('f-date').value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    setTodayDate();
+    document.getElementById('audRate').value = rate;
+    renderCategoryOptions();
+
+    function save() {
+      localStorage.setItem("wha_entries3", JSON.stringify(entries));
+      localStorage.setItem("wha_rate3", rate);
+      localStorage.setItem("wha_jobs3", JSON.stringify(jobs));
+      localStorage.setItem("wha_dreams3", JSON.stringify(dreams));
+      render();
+    }
+
+    function updateRate() {
+      rate = Number(document.getElementById('audRate').value) || 21.5;
+      save();
+    }
+
+    function switchTab(t) {
+      ['dash', 'nav', 'add', 'list'].forEach(p => document.getElementById(`page-${p}`).style.display = 'none');
+      ['dash', 'nav', 'add', 'list'].forEach(p => document.getElementById(`tab-${p}`).classList.remove('active'));
+      document.getElementById(`page-${t}`).style.display = 'block';
+      document.getElementById(`tab-${t}`).classList.add('active');
+    }
+
+    function changeFilter(fType) {
+      currentFilter = fType;
+      ['all', 'month', 'last'].forEach(f => document.getElementById(`filter-${f}`).classList.remove('active'));
+      document.getElementById(`filter-${fType}`).classList.add('active');
+      
+      const titleMap = { 'all': '全部時間', 'month': '本月', 'last': '上個月' };
+      document.getElementById('list-filter-title').innerText = `顯示範圍：${titleMap[fType]}`;
+      render();
+    }
+
+    function setEntryType(type) {
+      currentFormType = type;
+      const assetGroup = document.getElementById('is-asset-group');
+      if (type === 'expense') {
+        document.getElementById('btn-type-expense').classList.add('active');
+        document.getElementById('btn-type-income').classList.remove('active');
+        assetGroup.style.display = 'block';
+      } else {
+        document.getElementById('btn-type-income').classList.add('active');
+        document.getElementById('btn-type-expense').classList.remove('active');
+        assetGroup.style.display = 'none';
+      }
+      renderCategoryOptions();
+    }
+
+    function renderCategoryOptions() {
+      const catSelect = document.getElementById('f-cat');
+      catSelect.innerHTML = '';
+      const currentList = CATEGORIES[currentFormType];
+      Object.keys(currentList).forEach(k => {
+        catSelect.innerHTML += `<option value="${k}">${currentList[k].label}</option>`;
+      });
+    }
+
+    function addEntry() {
+      try {
+        const aud = Number(document.getElementById('f-aud').value);
+        const desc = document.getElementById('f-desc').value;
+        const cat = document.getElementById('f-cat').value;
+        const date = document.getElementById('f-date').value;
+        const isAsset = document.getElementById('f-asset') ? document.getElementById('f-asset').checked : false;
+
+        if (!aud || !desc) { alert("請填入金額與說明！"); return; }
+
+        entries.push({ id: Date.now(), type: currentFormType, date, category: cat, desc, aud, isAsset });
+        document.getElementById('f-aud').value = '';
+        document.getElementById('f-desc').value = '';
+        if(document.getElementById('f-asset')) document.getElementById('f-asset').checked = false;
+        save();
+        switchTab('dash');
+      } catch (error) {
+        alert("❌ 儲存失敗！原因: " + error.message);
+      }
+    }
+
+    function delEntry(id) {
+      if (confirm("確定刪除此筆記帳？")) {
+        entries = entries.filter(e => e.id !== id);
+        save();
+      }
+    }
+
+    function addJobCard() {
+      const name = document.getElementById('j-name').value;
+      const rateVal = parseFloat(document.getElementById('j-rate').value);
+      const hours = parseFloat(document.getElementById('j-hours').value);
+      const weeks = parseFloat(document.getElementById('j-weeks').value);
+
+      if(!name || isNaN(rateVal) || isNaN(hours) || isNaN(weeks)) { 
+        alert("請填寫完整資訊"); 
+        return; 
+      }
+
+      jobs.push({ id: Date.now(), name, rate: rateVal, hours, weeks, doneWeeks: 0 });
+      
+      document.getElementById('j-name').value = '';
+      document.getElementById('j-rate').value = '';
+      document.getElementById('j-hours').value = '';
+      document.getElementById('j-weeks').value = '';
+      
+      save();
+    }
+
+    function updateJobStep(id, delta) {
+      const j = jobs.find(job => job.id === id);
+      if(j) {
+        j.doneWeeks = Math.max(0, Math.min(j.weeks, j.doneWeeks + delta));
+        save();
+      }
+    }
+
+    function delJobCard(id) {
+      if(confirm("確定刪除此工作合約？")) {
+        jobs = jobs.filter(j => j.id !== id);
+        save();
+      }
+    }
+
+    function promptAddDream() {
+      const title = prompt("請輸入您的夢想目標名稱");
+      if(!title) return;
+      const target = Number(prompt("請輸入目標金額 (AUD)"));
+      if(!target || isNaN(target)) { alert("請輸入正確的金額數字！"); return; }
+      dreams.push({ id: Date.now(), title, target });
+      save();
+    }
+
+    function delDream(id) {
+      if(confirm("確定刪除此目標？")) {
+        dreams = dreams.filter(d => d.id !== id);
+        save();
+      }
+    }
+
+    function getFilteredEntries() {
+      const now = new Date();
+      const currentYear = now.getFullYear().toString(); 
+      const currentMonth = (now.getMonth() + 1).toString().padStart(2, '0'); 
+
+      return entries.filter(e => {
+        if (currentFilter === 'all') return true;
+        const eYear = e.date.slice(0, 4);  
+        const eMonth = e.date.slice(5, 7); 
+        if (currentFilter === 'month') return eYear === currentYear && eMonth === currentMonth;
+        if (currentFilter === 'last') {
+          let targetYear = now.getFullYear(), targetMonth = now.getMonth();
+          if (targetMonth === 0) { targetMonth = 12; targetYear -= 1; }
+          return eYear === targetYear.toString() && eMonth === targetMonth.toString().padStart(2, '0');
+        }
+        return true;
+      });
+    }
+
+    function parseDateToUTC(dateStr) {
+      const parts = dateStr.split('-');
+      return Date.UTC(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    }
+
+    function render() {
+      let totalExpense = 0;
+      let totalIncome = 0;
+
+      entries.forEach(e => {
+        const type = e.type || 'expense';
+        if (type === 'expense') totalExpense += e.aud;
+        else totalIncome += e.aud;
+      });
+      let currentNetWallet = totalIncome - totalExpense;
+
+      let filteredExpense = 0;
+      let filteredIncome = 0;
+      let routineExpenseForHealth = 0;
+      let catSums = { food:0, housing:0, transport:0, grocery:0, other:0 };
+      const filtered = getFilteredEntries();
+
+      filtered.forEach(e => {
+        const type = e.type || 'expense'; 
+        if (type === 'expense') {
+          filteredExpense += e.aud;
+          if (!e.isAsset) routineExpenseForHealth += e.aud; 
+          const k = catSums[e.category] !== undefined ? e.category : 'other';
+          catSums[k] += e.aud;
+        } else if (type === 'income') {
+          filteredIncome += e.aud;
+        }
+      });
+
+      let netBalance = filteredIncome - filteredExpense;
+
+      document.getElementById('totalExp').innerText = `$${filteredExpense.toFixed(2)}`;
+      document.getElementById('totalInc').innerText = `$${filteredIncome.toFixed(2)}`;
+      
+      const netEl = document.getElementById('totalNet');
+      netEl.innerText = `${netBalance >= 0 ? '' : '-'}$${Math.abs(netBalance).toFixed(2)}`;
+      netEl.className = `stat-val ${netBalance >= 0 ? 'net-positive' : 'net-negative'}`;
+      document.getElementById('totalNetTwd').innerText = `≈ NT$${Math.round(netBalance * rate).toLocaleString()}`;
+
+      // 6:4 法則
+      const badge = document.getElementById('healthBadge');
+      const desc = document.getElementById('healthDesc');
+      if (filteredIncome > 0) {
+        const expensePct = (routineExpenseForHealth / filteredIncome * 100);
+        if (expensePct <= 40) {
+          badge.className = "health-badge health-good";
+          badge.innerText = "🟢 符合 6:4 黃金防線";
+          desc.innerHTML = `常態開銷佔薪資的 <b>${expensePct.toFixed(1)}%</b>！符合守則。`;
+        } else {
+          badge.className = "health-badge health-warn";
+          badge.innerText = "🚨 日常支出超標";
+          desc.innerHTML = `本月常態生活費吃掉薪資的 <b>${expensePct.toFixed(1)}%</b>。`;
+        }
+      } else {
+        badge.className = "health-badge health-good";
+        badge.innerText = "📊 數據蒐集中";
+        desc.innerText = "目前區間無薪資進帳。";
+      }
+
+      // 渲染分類佔比
+      const barContainer = document.getElementById('cat-bars');
+      barContainer.innerHTML = '';
+      Object.keys(CATEGORIES.expense).forEach(k => {
+        const amt = catSums[k];
+        if (amt > 0) {
+          const pct = filteredExpense ? (amt / filteredExpense * 100).toFixed(1) : 0;
+          barContainer.innerHTML += `
+            <div style="margin-bottom:10px;">
+              <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+                <span>${CATEGORIES.expense[k].label}</span>
+                <span style="color:${CATEGORIES.expense[k].color}; font-weight:bold;">$${amt.toFixed(2)} (${pct}%)</span>
+              </div>
+              <div style="background:rgba(255,255,255,0.08); height:8px; border-radius:4px; overflow:hidden;">
+                <div style="background:${CATEGORIES.expense[k].color}; width:${pct}%; height:100%; border-radius:4px;"></div>
+              </div>
+            </div>`;
+        }
+      });
+
+      const listContainer = document.getElementById('list-container');
+      listContainer.innerHTML = '';
+      [...filtered].sort((a,b) => b.date.localeCompare(a.date)).forEach(e => {
+        const type = e.type || 'expense';
+        const isExp = type === 'expense';
+        const c = CATEGORIES[type][e.category] || { label: "📦 其他", color: "#8899AA" };
+        const tag = e.isAsset ? ' <span style="font-size:9px; background:#E8673C; color:white; padding:1px 3px; border-radius:3px;">資產型</span>' : '';
+        listContainer.innerHTML += `
+          <div class="item-row">
+            <div class="item-icon" style="background:${c.color}20; color:${c.color}">${c.label.split(' ')[0]}</div>
+            <div style="flex:1; min-width:0; margin-right:10px;">
+              <div style="font-size:14px; font-weight:500;">${e.desc}${tag}</div>
+              <div style="font-size:11px; color:#7A6A55;">${e.date}</div>
+            </div>
+            <div style="text-align:right; margin-right:12px;">
+              <div style="font-size:15px; font-weight:bold; color:${isExp ? 'var(--expense)' : 'var(--income)'}">$${e.aud.toFixed(2)}</div>
+            </div>
+            <button class="btn-del" onclick="delEntry(${e.id})">刪除</button>
+          </div>`;
+      });
+
+      // ==========================================
+      // 🎯 澳打導航核心演算法區塊
+      // ==========================================
+      document.getElementById('nav-wallet-balance').innerText = `現額錢包結餘: $${currentNetWallet.toFixed(2)} AUD`;
+      
+      let totalRemainingEstNetSalary = 0; 
+      let totalNetWeeklyIncomePool = 0;   
+      let activeJobsCount = 0;
+
+      const jobContainer = document.getElementById('job-container');
+      jobContainer.innerHTML = '';
+      
+      jobs.forEach(j => {
+        const grossWeekly = j.rate * j.hours;
+        const netWeekly = grossWeekly * 0.85; 
+        const remainingWeeks = Math.max(0, j.weeks - j.doneWeeks);
+        const contractRemainingNet = netWeekly * remainingWeeks;
+        
+        totalRemainingEstNetSalary += contractRemainingNet;
+        totalNetWeeklyIncomePool += netWeekly;
+        activeJobsCount++;
+        
+        jobContainer.innerHTML += `
+          <div class="card-list-item">
+            <div style="font-weight:bold; color:#F5C87A; font-size:14px;">${j.name}</div>
+            <div class="job-stepper">
+              <button class="step-btn" onclick="updateJobStep(${j.id}, -1)">-</button>
+              <span style="font-weight:bold; color:#4CAF50;">${j.doneWeeks} / ${j.weeks} 週</span>
+              <button class="step-btn" onclick="updateJobStep(${j.id}, 1)">+</button>
+            </div>
+            <div style="font-size:11px; color:#8899AA; margin-top:6px;">剩餘潛在淨收益: $${contractRemainingNet.toFixed(2)}</div>
+            <button class="btn-del top-right-del" onclick="delJobCard(${j.id})">刪除</button>
+          </div>`;
+      });
+      document.getElementById('nav-total-est-salary').innerText = `剩餘預估未賺取: $${totalRemainingEstNetSalary.toFixed(2)} AUD`;
+
+      // 精準防禦計算天數差
+      const localNow = new Date();
+      const todayStr = `${localNow.getFullYear()}-${String(localNow.getMonth()+1).padStart(2,'0')}-${String(localNow.getDate()).padStart(2,'0')}`;
+      const todayUTC = parseDateToUTC(todayStr);
+      const twentyEightDaysAgoUTC = todayUTC - (28 * 24 * 60 * 60 * 1000);
+      
+      let recentRoutineExpenses = 0;
+      let hasRecentData = false;
+
+      entries.forEach(e => {
+        if (e.type === 'expense' && !e.isAsset) {
+          const entryUTC = parseDateToUTC(e.date);
+          if (entryUTC >= twentyEightDaysAgoUTC && entryUTC <= todayUTC) {
+            recentRoutineExpenses += e.aud;
+            hasRecentData = true;
+          }
+        }
+      });
+
+      let estWeeklyExpense = 200; 
+
+      if (hasRecentData) {
+        // 安全防禦：如果過濾出 0 筆常態支出，改用今日作為預設
+        let validExpenses = entries.filter(e => e.type === 'expense' && !e.isAsset);
+        let firstExpenseDateStr = validExpenses.length > 0 
+          ? validExpenses.reduce((min, e) => e.date < min ? e.date : min, todayStr)
+          : todayStr;
+        
+        const tUTC = parseDateToUTC(todayStr);
+        const fUTC = parseDateToUTC(firstExpenseDateStr);
+        
+        // 修正天數計算：加 1天 避免同一天記帳時除以 0 或是被等比例放到極大
+        let actualDaysInSystem = Math.max(1, Math.round((tUTC - fUTC) / (1000 * 60 * 60 * 24))) + 1;
+        
+        if (actualDaysInSystem < 28) {
+          estWeeklyExpense = (recentRoutineExpenses / actualDaysInSystem) * 7;
+        } else {
+          estWeeklyExpense = recentRoutineExpenses / 4;
+        }
+      }
+
+      if (estWeeklyExpense < 150) estWeeklyExpense = 150; 
+
+      const potentialTotalMoney = currentNetWallet + totalRemainingEstNetSalary;
+      const dreamContainer = document.getElementById('dream-container');
+      dreamContainer.innerHTML = '';
+
+      dreams.forEach(d => {
+        let currentPct = Math.min((currentNetWallet / d.target * 100), 100);
+        let potentialPct = Math.min((potentialTotalMoney / d.target * 100), 100);
+
+        if (currentPct < 0) currentPct = 0;
+        if (potentialPct < 0) potentialPct = 0;
+
+        let statusTxt = "";
+        if (currentNetWallet >= d.target) {
+          statusTxt = "🎉 <b>太強了！</b> 錢包現金已足夠，可以立刻解鎖此目標！";
+        } else {
+          const gap = d.target - currentNetWallet;
+          
+          if (activeJobsCount === 0) {
+            statusTxt = `💡 還差 <b>$${gap.toFixed(0)} AUD</b>。目前沒有進行中的工作合約，請先在下方新增合約以推算進度。`;
+          } else {
+            const avgWeeklyNetSalary = totalNetWeeklyIncomePool / activeJobsCount;
+            const netWeeklySavingSpeed = avgWeeklyNetSalary - estWeeklyExpense;
+
+            if (netWeeklySavingSpeed > 0) {
+              const weeksNeeded = (gap / netWeeklySavingSpeed).toFixed(1);
+              statusTxt = `⏳ 扣除目前預估的每週常態開銷 \$${estWeeklyExpense.toFixed(0)} 後，預計還要工作 <b>${weeksNeeded} 週</b> 解鎖。`;
+            } else {
+              statusTxt = `⚠️ <b>警告：</b>你目前的每週日常均消 (\$${estWeeklyExpense.toFixed(0)}) 超過或極接近稅後週薪，無法推算時間！`;
+            }
+          }
+        }
+
+        dreamContainer.innerHTML += `
+          <div style="margin-bottom:15px; background:rgba(255,255,255,0.02); padding:10px; border-radius:8px; position:relative;">
+            <button class="btn-del" style="position:absolute; top:8px; right:8px; padding:2px 6px;" onclick="delDream(${d.id})">移除</button>
+            <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:bold; width:85%;">
+              <span>${d.title}</span>
+              <span style="color:#F5C87A;">進度: $${currentNetWallet.toFixed(0)} / $${d.target}</span>
+            </div>
+            <div class="progress-track" style="margin-top:12px;">
+              <div class="progress-fill" style="width: ${potentialPct}%; opacity: 0.3; position: absolute; top:0; left:0;"></div>
+              <div class="progress-fill" style="width: ${currentPct}%; position: absolute; top:0; left:0;"></div>
+            </div>
+            <div style="font-size:11px; color:#B8956A; margin-top:4px;">${statusTxt}</div>
+          </div>`;
+      });
+    }
+
+    function exportToCSV() { alert("匯出 CSV 功能已調用"); }
+    function exportToJSON() { alert("備份 JSON 功能已調用"); }
+
+    render();
+  </script>
+</body>
+</html>
